@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.3.0 (2026-12-18)
+- New **Statistics** section: average gap for the event (also with break-spanning gaps excluded), smallest/largest gap, lowest/highest team average, and the share of gaps that meet the minimum.
+- New **Average gap** column in Spacing by team.
+
 ## v1.2.0 (2026-12-18)
 - Click a section heading (Paste, Flagged teams, Spacing by team, Schedule grid) to collapse or expand it. Collapsed sections stay collapsed when you paste a new schedule or change a setting.
 

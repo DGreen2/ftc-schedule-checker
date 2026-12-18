@@ -43,6 +43,12 @@ th{background:#f7f9fb;position:sticky;top:0}
 .grid td.cl{background:#f5b95f;font-weight:700}
 .grid th.brk,.grid td.brk{border-left:3px solid #000}
 .mut{color:var(--mut)}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1 1 150px;background:#f7f9fb;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.sv{font-size:24px;font-weight:700}.sl{font-weight:600;font-size:14px}.ss{font-size:12px;color:var(--mut)}
+.stats{display:flex;gap:12px;flex-wrap:wrap}
+.stat{flex:1 1 150px;background:#f7f9fb;border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.sv{font-size:24px;font-weight:700}.sl{font-weight:600;font-size:14px}.ss{font-size:12px;color:var(--mut)}
 h2.tgl{cursor:pointer;user-select:none}
 h2.tgl::before{content:"\25BE\00a0";color:var(--mut)}
 .card.collapsed h2.tgl{margin-bottom:0}
@@ -54,7 +60,7 @@ h2.tgl::before{content:"\25BE\00a0";color:var(--mut)}
 </head>
 <body>
 <header>
-  <h1>FTC Schedule Checker <span id="ver" style="font-size:13px;font-weight:400;color:var(--mut)">v1.2.0</span></h1>
+  <h1>FTC Schedule Checker <span id="ver" style="font-size:13px;font-weight:400;color:var(--mut)">v1.3.0</span></h1>
   <p>Paste the qualification schedule from FTC Live Match Maker to check how far apart each team's matches are. Nothing is uploaded; it all runs in your browser.</p>
 </header>
 <main>
@@ -169,6 +175,21 @@ function render(){
     <div class="mut" style="margin-top:4px">${r.matches.length} matches, ${nTeams} teams, ${r.rows[0].ms.length} matches per team${r.breaks.length?`, break(s): ${r.breaks.map(b=>esc(b.label)+' after match '+b.after).join('; ')}`:''}.</div>
     ${notes.length?'<div class="notes">'+notes.map(n=>'<div>&#9888; '+esc(n)+'</div>').join('')+'</div>':''}</div>`;
 
+  const allGaps = r.rows.flatMap(x=>x.gaps), realGaps = allGaps.filter(g=>g.kind!=='brk');
+  const mean = a => a.length ? a.reduce((p,c)=>p+c,0)/a.length : null;
+  const fmt = v => v===null ? '-' : (Math.round(v*10)/10).toString();
+  const gv = allGaps.map(g=>g.g), rv = realGaps.map(g=>g.g);
+  const okN = realGaps.filter(g=>g.kind==='ok').length;
+  const avgs = r.rows.map(x=>x.avg).filter(v=>v!==null);
+  const stat = (l,v,sm) => `<div class="stat"><div class="sv">${v}</div><div class="sl">${l}</div>${sm?`<div class="ss">${sm}</div>`:''}</div>`;
+  h += `<div class="card${cl('stats')}"><h2 class="tgl" data-k="stats">Statistics</h2><div class="stats">` +
+    stat('Average gap (event)', fmt(mean(gv)), 'all consecutive matches, all teams') +
+    (ib && r.breaks.length ? stat('Average gap (no breaks)', fmt(mean(rv)), 'ignoring gaps that span a break') : '') +
+    stat('Smallest gap', gv.length?Math.min(...gv):'-', 'largest: '+(gv.length?Math.max(...gv):'-')) +
+    stat('Team averages', fmt(avgs.length?Math.min(...avgs):null)+' - '+fmt(avgs.length?Math.max(...avgs):null), 'lowest - highest team average') +
+    stat('Gaps meeting minimum', realGaps.length?Math.round(100*okN/realGaps.length)+'%':'-', okN+' of '+realGaps.length+' (min '+minGap+')') +
+    `</div></div>`;
+
   if(r.issues.length){
     h += `<div class="card${cl('flag')}"><h2 class="tgl" data-k="flag">Flagged teams</h2><table><tr><th>Team</th><th>Matches</th><th>Apart</th><th></th></tr>` +
       r.issues.map(i=>`<tr><td class="num"><b>${i.team}</b></td><td class="num">${i.a} and ${i.b}</td><td class="num">${i.g}</td>
@@ -178,11 +199,11 @@ function render(){
   // per-team table
   const flagged = new Set(r.issues.map(i=>i.team));
   h += `<div class="card${cl('team')}"><h2 class="tgl" data-k="team">Spacing by team</h2><div class="mut" style="margin-bottom:6px">Numbers are matches between each of the team's matches (gap = difference in match numbers). Grey = spans a break (ignored).</div>
-    <div class="scroll"><table><tr><th>Team</th><th>Matches played</th><th>Gaps</th><th>Smallest gap</th><th>Status</th></tr>` +
+    <div class="scroll"><table><tr><th>Team</th><th>Matches played</th><th>Gaps</th><th>Smallest gap</th><th>Average gap</th><th>Status</th></tr>` +
     r.rows.slice().sort((x,y)=>(x.min??99)-(y.min??99)||x.team-y.team).map(x=>`<tr>
       <td class="num"><b>${x.team}</b></td><td class="num">${x.ms.join(', ')}</td>
       <td class="gaps num">${x.gaps.map(g=>`<span class="${g.kind==='ok'?'':g.kind}" title="${g.a} to ${g.b}${g.br?' (spans '+esc(g.br.label)+')':''}">${g.g}</span>`).join('')}</td>
-      <td class="num">${x.min===null?'-':x.min}</td>
+      <td class="num">${x.min===null?'-':x.min}</td><td class="num">${x.avg===null?'-':x.avg.toFixed(1)}</td>
       <td>${flagged.has(x.team)?'<span class="tag '+(x.min===1?'b2b':'close')+'">'+(x.min===1?'BACK-TO-BACK':'CLOSE')+'</span>':'<span class="tag ok">OK</span>'}</td></tr>`).join('') +
     `</table></div></div>`;
 
