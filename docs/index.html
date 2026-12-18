@@ -43,18 +43,23 @@ th{background:#f7f9fb;position:sticky;top:0}
 .grid td.cl{background:#f5b95f;font-weight:700}
 .grid th.brk,.grid td.brk{border-left:3px solid #000}
 .mut{color:var(--mut)}
+h2.tgl{cursor:pointer;user-select:none}
+h2.tgl::before{content:"\25BE\00a0";color:var(--mut)}
+.card.collapsed h2.tgl{margin-bottom:0}
+.card.collapsed h2.tgl::before{content:"\25B8\00a0"}
+.card.collapsed>:not(h2){display:none}
 .legend span{margin-right:14px}
 .sw{display:inline-block;width:14px;height:14px;vertical-align:-2px;border-radius:3px;margin-right:4px}
 </style>
 </head>
 <body>
 <header>
-  <h1>FTC Schedule Checker <span id="ver" style="font-size:13px;font-weight:400;color:var(--mut)">v1.1.0</span></h1>
+  <h1>FTC Schedule Checker <span id="ver" style="font-size:13px;font-weight:400;color:var(--mut)">v1.2.0</span></h1>
   <p>Paste the qualification schedule from FTC Live Match Maker to check how far apart each team's matches are. Nothing is uploaded; it all runs in your browser.</p>
 </header>
 <main>
   <div class="card">
-    <h2>1. Paste the schedule</h2>
+    <h2 class="tgl" data-k="paste">1. Paste the schedule</h2>
     <textarea id="inp" spellcheck="false" placeholder="Paste the whole schedule here (header lines, matches, Lunch, etc.)"></textarea>
     <div class="row">
       <label>Minimum matches apart: <input type="number" id="min" value="3" min="1" max="20"></label>
@@ -133,6 +138,8 @@ function analyze(text, minGap, ignoreBreaks){
 }
 
 // ---- Rendering -----------------------------------------------------------
+const collapsed = new Set();
+const cl = k => collapsed.has(k) ? ' collapsed' : '';
 const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 function render(){
@@ -163,14 +170,14 @@ function render(){
     ${notes.length?'<div class="notes">'+notes.map(n=>'<div>&#9888; '+esc(n)+'</div>').join('')+'</div>':''}</div>`;
 
   if(r.issues.length){
-    h += `<div class="card"><h2>Flagged teams</h2><table><tr><th>Team</th><th>Matches</th><th>Apart</th><th></th></tr>` +
+    h += `<div class="card${cl('flag')}"><h2 class="tgl" data-k="flag">Flagged teams</h2><table><tr><th>Team</th><th>Matches</th><th>Apart</th><th></th></tr>` +
       r.issues.map(i=>`<tr><td class="num"><b>${i.team}</b></td><td class="num">${i.a} and ${i.b}</td><td class="num">${i.g}</td>
         <td><span class="tag ${i.kind}">${i.kind==='b2b'?'BACK-TO-BACK':'CLOSE'}</span></td></tr>`).join('') + `</table></div>`;
   }
 
   // per-team table
   const flagged = new Set(r.issues.map(i=>i.team));
-  h += `<div class="card"><h2>Spacing by team</h2><div class="mut" style="margin-bottom:6px">Numbers are matches between each of the team's matches (gap = difference in match numbers). Grey = spans a break (ignored).</div>
+  h += `<div class="card${cl('team')}"><h2 class="tgl" data-k="team">Spacing by team</h2><div class="mut" style="margin-bottom:6px">Numbers are matches between each of the team's matches (gap = difference in match numbers). Grey = spans a break (ignored).</div>
     <div class="scroll"><table><tr><th>Team</th><th>Matches played</th><th>Gaps</th><th>Smallest gap</th><th>Status</th></tr>` +
     r.rows.slice().sort((x,y)=>(x.min??99)-(y.min??99)||x.team-y.team).map(x=>`<tr>
       <td class="num"><b>${x.team}</b></td><td class="num">${x.ms.join(', ')}</td>
@@ -183,7 +190,7 @@ function render(){
   const badCell = new Map();
   r.issues.forEach(i=>{ [i.a,i.b].forEach(n=>badCell.set(i.team+':'+n, i.kind)); });
   const brkAfter = new Set(r.breaks.map(b=>b.after));
-  h += `<div class="card"><h2>Schedule grid</h2><div class="legend mut" style="margin-bottom:6px">
+  h += `<div class="card${cl('grid')}"><h2 class="tgl" data-k="grid">Schedule grid</h2><div class="legend mut" style="margin-bottom:6px">
     <span><i class="sw" style="background:#bcd7ee"></i>plays</span><span><i class="sw" style="background:#f5b95f"></i>close</span><span><i class="sw" style="background:var(--red)"></i>back-to-back</span><span>black line = break</span></div>
     <div class="scroll"><table class="grid"><tr><th class="team">Team</th>` +
     r.matches.map((m,i)=>`<th class="${i>0&&brkAfter.has(r.matches[i-1].num)?'brk':''}">${m.num}</th>`).join('') + `</tr>` +
@@ -194,6 +201,12 @@ function render(){
   out.innerHTML = h;
 }
 
+document.addEventListener('click', e => {
+  const h = e.target.closest('h2.tgl'); if(!h) return;
+  const k = h.dataset.k, card = h.parentNode;
+  card.classList.toggle('collapsed');
+  card.classList.contains('collapsed') ? collapsed.add(k) : collapsed.delete(k);
+});
 $('go').onclick = render;
 $('inp').addEventListener('input', render);
 $('min').addEventListener('input', render);

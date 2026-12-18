@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.2.0 (2026-12-18)
+- Click a section heading (Paste, Flagged teams, Spacing by team, Schedule grid) to collapse or expand it. Collapsed sections stay collapsed when you paste a new schedule or change a setting.
+
 ## v1.1.0 (2026-12-18)
 - Default minimum is now 3 matches apart (was 4).
 - The page header shows the version number. Keep it in sync with this changelog.
