@@ -1,7 +1,7 @@
 # FTC Schedule Checker
 
 Paste the generated qualification schedule from **FTC Live** (Match Maker) and see, at a glance, how far apart each
-team's matches are. It flags teams that play back-to-back or closer than your minimum (default: at least 4 matches
+team's matches are. It flags teams that play back-to-back or closer than your minimum (default: at least 3 matches
 apart) so you know when to **re-run Match Maker**.
 
 Everything runs in your browser. Nothing is uploaded or stored: no login, no Google Sheet, no server.
@@ -12,7 +12,7 @@ Everything runs in your browser. Nothing is uploaded or stored: no login, no Goo
 3. Read the verdict. Red = back-to-back, amber = closer than the minimum.
 
 Settings:
-- **Minimum matches apart** - the gap you want (default 4). Playing in matches 15 and 19 is a gap of 4; 15 and 17 is a gap of 2.
+- **Minimum matches apart** - the gap you want (default 3). Playing in matches 15 and 18 is a gap of 3; 15 and 17 is a gap of 2.
 - **Ignore gaps that span a lunch/break** - any non-match line between matches (such as `Lunch`) counts as a break, and
   close matches on either side of it are fine.
 
