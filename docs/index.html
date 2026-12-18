@@ -78,7 +78,7 @@ h2.tgl::before{content:"\25BE\00a0";color:var(--mut)}
 </head>
 <body>
 <header>
-  <h1>FTC Schedule Checker <span id="ver" style="font-size:13px;font-weight:400;color:var(--mut)">v1.4.0</span></h1>
+  <h1>FTC Schedule Checker <span id="ver" style="font-size:13px;font-weight:400;color:var(--mut)">v1.5.0</span></h1>
   <p>Paste the qualification schedule from FTC Live Match Maker to check how far apart each team's matches are. Nothing is uploaded; it all runs in your browser.</p>
 </header>
 <main>
@@ -90,6 +90,7 @@ h2.tgl::before{content:"\25BE\00a0";color:var(--mut)}
       <label><input type="checkbox" id="brk" checked> Ignore gaps that span a lunch/break</label>
       <button class="primary" id="go">Check schedule</button>
       <button id="clr">Clear</button>
+      <button id="share" title="Copies a link that opens this same report">Copy share link</button>
       <button id="pdf" title="Opens the print dialog; choose Save as PDF">Export PDF</button>
     </div>
   </div>
@@ -254,6 +255,37 @@ $('go').onclick = render;
 $('inp').addEventListener('input', render);
 $('min').addEventListener('input', render);
 $('brk').addEventListener('change', render);
+// ---- Share link: schedule + settings packed into the URL hash (nothing is uploaded) ----
+const b64 = bytes => { let s=''; bytes.forEach(b=>s+=String.fromCharCode(b)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); };
+const unb64 = t => Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0));
+async function pipe(bytes, stream){ return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer()); }
+async function encodeState(){
+  const lines = $('inp').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).join('\n');
+  const json = JSON.stringify({t:lines, m:+$('min').value||3, b:$('brk').checked?1:0});
+  const raw = new TextEncoder().encode(json);
+  if(typeof CompressionStream==='undefined') return 'u'+b64(raw);
+  try{ return 'z'+b64(await pipe(raw, new CompressionStream('deflate-raw'))); }catch(e){ return 'u'+b64(raw); }
+}
+async function decodeState(h){
+  const bytes = unb64(h.slice(1));
+  const raw = h[0]==='z' ? await pipe(bytes, new DecompressionStream('deflate-raw')) : bytes;
+  return JSON.parse(new TextDecoder().decode(raw));
+}
+$('share').onclick = async () => {
+  if(!$('inp').value.trim()){ alert('Paste a schedule first.'); return; }
+  const url = location.href.split('#')[0] + '#d=' + await encodeState();
+  const btn = $('share'), old = btn.textContent;
+  try{ await navigator.clipboard.writeText(url); btn.textContent = 'Link copied!'; setTimeout(()=>btn.textContent=old, 2000); }
+  catch(e){ window.prompt('Copy this link:', url); }
+};
+async function loadFromHash(){
+  const m = /^#d=([zu][A-Za-z0-9_-]+)$/.exec(location.hash); if(!m) return;
+  try{
+    const st = await decodeState(m[1]);
+    $('inp').value = st.t; $('min').value = st.m; $('brk').checked = !!st.b; render();
+  }catch(e){ $('out').innerHTML = '<div class="verdict bad"><h2>Could not open shared link</h2>The link looks incomplete or damaged. Ask for it to be sent again.</div>'; }
+}
+loadFromHash();
 $('pdf').onclick = () => {
   if(!$('out').innerHTML){ alert('Paste a schedule first.'); return; }
   const old = document.title, h = $('printHead').querySelector('h1');

@@ -1,5 +1,8 @@
 # Changelog
 
+## v1.5.0 (2026-12-18)
+- New **Copy share link** button: copies a link that opens the same report (schedule and settings are packed into the address, compressed). Nothing is uploaded or stored; anyone with the link sees the report and can Export PDF.
+
 ## v1.4.0 (2026-12-18)
 - New **Export PDF** button: opens the browser print dialog laid out as a landscape report (event name, settings, verdict, statistics, flagged teams, per-team table, grid). Choose "Save as PDF" as the destination. All sections are included, even collapsed ones.
 - Statistics averages now always show one decimal place (4.0, not 4).

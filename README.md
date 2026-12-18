@@ -10,7 +10,8 @@ Everything runs in your browser. Nothing is uploaded or stored: no login, no Goo
 1. In FTC Live, open the generated schedule, select all, and copy it.
 2. Open the page and paste it into the box (it checks automatically).
 3. Read the verdict. Red = back-to-back, amber = closer than the minimum.
-4. To save a report, click **Export PDF** and choose "Save as PDF" in the print dialog.
+4. To share a report, click **Copy share link** and send the link. The schedule is stored in the link itself (nothing is uploaded).
+5. To save a report, click **Export PDF** and choose "Save as PDF" in the print dialog.
 
 Settings:
 - **Minimum matches apart** - the gap you want (default 3). Playing in matches 15 and 18 is a gap of 3; 15 and 17 is a gap of 2.
