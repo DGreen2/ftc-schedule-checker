@@ -1,0 +1,7 @@
+# Changelog
+
+## v1.0.0 (2026-12-18)
+- First version. Paste a qualification schedule from FTC Live Match Maker and get a report of how far apart each team's matches are.
+- Flags back-to-back matches and any gap smaller than the minimum (default 4 matches). Gaps that span a lunch/break line are ignored by default.
+- Per-team table (matches, gaps, smallest gap) and a color-coded grid of the whole schedule.
+- Warns when the minimum is mathematically impossible for the number of teams, and when a team plays twice in one match.
