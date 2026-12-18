@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.4.0 (2026-12-18)
+- New **Export PDF** button: opens the browser print dialog laid out as a landscape report (event name, settings, verdict, statistics, flagged teams, per-team table, grid). Choose "Save as PDF" as the destination. All sections are included, even collapsed ones.
+- Statistics averages now always show one decimal place (4.0, not 4).
+
 ## v1.3.0 (2026-12-18)
 - New **Statistics** section: average gap for the event (also with break-spanning gaps excluded), smallest/largest gap, lowest/highest team average, and the share of gaps that meet the minimum.
 - New **Average gap** column in Spacing by team.

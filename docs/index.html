@@ -56,11 +56,29 @@ h2.tgl::before{content:"\25BE\00a0";color:var(--mut)}
 .card.collapsed>:not(h2){display:none}
 .legend span{margin-right:14px}
 .sw{display:inline-block;width:14px;height:14px;vertical-align:-2px;border-radius:3px;margin-right:4px}
+#printHead{display:none}
+@media print{
+  @page{size:landscape;margin:10mm}
+  body{background:#fff;font-size:12px}
+  header,#pasteCard{display:none!important}
+  main{max-width:none;padding:0}
+  #printHead{display:block;margin-bottom:8px}
+  #printHead h1{margin:0;font-size:20px}
+  .card,.verdict{break-inside:avoid-page;border-radius:0}
+  .card.collapsed>:not(h2){display:block!important}
+  .card.collapsed>table,.card.collapsed>.scroll{display:block!important}
+  h2.tgl::before{content:""!important}
+  .scroll{overflow:visible;max-height:none}
+  th{position:static}
+  .grid th.team,.grid td.team{position:static}
+  .grid{table-layout:fixed}.grid td,.grid th{min-width:0;font-size:9px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style>
 </head>
 <body>
 <header>
-  <h1>FTC Schedule Checker <span id="ver" style="font-size:13px;font-weight:400;color:var(--mut)">v1.3.0</span></h1>
+  <h1>FTC Schedule Checker <span id="ver" style="font-size:13px;font-weight:400;color:var(--mut)">v1.4.0</span></h1>
   <p>Paste the qualification schedule from FTC Live Match Maker to check how far apart each team's matches are. Nothing is uploaded; it all runs in your browser.</p>
 </header>
 <main>
@@ -72,8 +90,10 @@ h2.tgl::before{content:"\25BE\00a0";color:var(--mut)}
       <label><input type="checkbox" id="brk" checked> Ignore gaps that span a lunch/break</label>
       <button class="primary" id="go">Check schedule</button>
       <button id="clr">Clear</button>
+      <button id="pdf" title="Opens the print dialog; choose Save as PDF">Export PDF</button>
     </div>
   </div>
+  <div id="printHead"></div>
   <div id="out"></div>
 </main>
 <script>
@@ -110,7 +130,7 @@ function parse(text){
 
 // ---- Analysis ------------------------------------------------------------
 function analyze(text, minGap, ignoreBreaks){
-  const {matches, breaks} = parse(text);
+  const {matches, breaks, skipped} = parse(text);
   const teams = new Map();           // team -> [match numbers]
   const dupes = [];
   matches.forEach(mt => {
@@ -140,7 +160,7 @@ function analyze(text, minGap, ignoreBreaks){
                avg: ms.length>1 ? (ms[ms.length-1]-ms[0])/(ms.length-1) : null});
   });
   issues.sort((x,y)=>x.g-y.g || x.a-y.a);
-  return {matches, breaks, teams, rows, issues, dupes};
+  return {matches, breaks, skipped, teams, rows, issues, dupes};
 }
 
 // ---- Rendering -----------------------------------------------------------
@@ -151,12 +171,14 @@ const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&
 function render(){
   const text = $('inp').value, minGap = Math.max(1, +$('min').value||3), ib = $('brk').checked;
   const out = $('out');
-  if(!text.trim()){ out.innerHTML=''; return; }
+  if(!text.trim()){ out.innerHTML=''; $('printHead').innerHTML=''; return; }
   const r = analyze(text, minGap, ib);
   if(!r.matches.length){
     out.innerHTML = '<div class="verdict bad"><h2>No matches found</h2>Could not find any lines like <code>11:45 AM &nbsp; Qualification 1 &nbsp; 1 &nbsp; 16712 &nbsp; 7407 &nbsp; 8110 &nbsp; 28516</code>. Copy the whole schedule table from FTC Live.</div>';
     return;
   }
+  const evName = (r.skipped.find(l=>!/^(Teams:|Start\s)/i.test(l)) || 'Qualification schedule').replace(/\s+Qualification Schedule$/i,'');
+  $('printHead').innerHTML = `<h1>${esc(evName)} - Schedule Spacing Report</h1><div class="mut">Minimum ${minGap} matches apart${ib?', gaps spanning a break ignored':''}. Generated ${new Date().toLocaleString()} by FTC Schedule Checker ${esc($('ver').textContent)}.</div>`;
   const b2b = r.issues.filter(i=>i.kind==='b2b'), close = r.issues.filter(i=>i.kind==='close');
   const nTeams = r.teams.size;
   const notes = [];
@@ -177,7 +199,7 @@ function render(){
 
   const allGaps = r.rows.flatMap(x=>x.gaps), realGaps = allGaps.filter(g=>g.kind!=='brk');
   const mean = a => a.length ? a.reduce((p,c)=>p+c,0)/a.length : null;
-  const fmt = v => v===null ? '-' : (Math.round(v*10)/10).toString();
+  const fmt = v => v===null ? '-' : v.toFixed(1);
   const gv = allGaps.map(g=>g.g), rv = realGaps.map(g=>g.g);
   const okN = realGaps.filter(g=>g.kind==='ok').length;
   const avgs = r.rows.map(x=>x.avg).filter(v=>v!==null);
@@ -232,6 +254,13 @@ $('go').onclick = render;
 $('inp').addEventListener('input', render);
 $('min').addEventListener('input', render);
 $('brk').addEventListener('change', render);
+$('pdf').onclick = () => {
+  if(!$('out').innerHTML){ alert('Paste a schedule first.'); return; }
+  const old = document.title, h = $('printHead').querySelector('h1');
+  document.title = (h ? h.textContent : 'Schedule Spacing Report').replace(/[\\/:*?"<>|]+/g,'-');
+  window.addEventListener('afterprint', () => { document.title = old; }, {once:true});
+  window.print();
+};
 $('clr').onclick = () => { $('inp').value=''; render(); };
 })();
 </script>
